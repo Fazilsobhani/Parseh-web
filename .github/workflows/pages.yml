@@ -7,8 +7,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: |
-          mkdir site && unzip -q PARSEH-web.zip -d site && touch site/.nojekyll
+      - name: Build library and web app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -q "$(ls PARSEH-*Source.zip | sort -V | tail -1)"
+          cd PARSEH
+          python3 tools/build_library.py
+          python3 tools/fetch_images.py
+          node tools/build-web.js
+          cp -r dist/web ../site
+          touch ../site/.nojekyll
+      - name: Publish to gh-pages
+        run: |
           cd site
           git init -q -b gh-pages
           git config user.name "github-actions"
